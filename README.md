@@ -25,30 +25,24 @@ game ever bouncing to the main menu.
 
 ## Installation
 
-Requires the game (any install of *You Are Empty Absolute Edition*, 32-bit).
+One file, no install ritual: **`YouAreEmptyTrainerSetup.exe`** (3.3 MB,
+self-contained — the panel exe, `trainer.lua`, docs and all native sources are
+packed inside it as resources).
 
-1. **Put this repo in the game's script tree** — the game includes
-   `trainer/trainer.lua` from there:
+1. Run the setup exe (anywhere; it needs no game running).
+2. Point it at the game folder (`Browse...` if the pre-filled path is wrong —
+   the folder that contains `you_are_empty.exe`).
+3. Press **Install**. It unpacks, into the game folder:
+   - `trainer_external.exe` — the panel / launcher;
+   - `gameres\scripts\you_are_empty\trainer\…` — `trainer.lua`, docs
+     (README/SHIP/REFERENCE/LUA/INDEX) and the native sources + build scripts;
+   - a desktop shortcut **"You Are Empty Trainer"** (checkbox; a `Trainer.lnk`
+     is also dropped in the game root);
+   - optionally launches the trainer right away (checkbox).
+4. Done. Silent install: `YouAreEmptyTrainerSetup.exe -silent`.
 
-   ```
-   <game root>\gameres\scripts\you_are_empty\trainer\   <- this repo
-   ```
-
-2. **Put the panel exe next to the game** (it launches/attaches
-   `you_are_empty.exe` from its own directory):
-
-   ```
-   copy native\trainer_external.exe  <game root>\
-   ```
-
-   A prebuilt `trainer_external.exe` ships in `native\`; rebuild it yourself
-   with `native\build.cmd` if you prefer (see Build below).
-
-3. *(Optional)* create a shortcut to `trainer_external.exe` in the game root
-   and name it `Trainer` — one-click startup.
-
-Nothing else to install: no redistributables, no Steam launch options, no DLL
-injection.
+Rebuild the setup itself with `installer\build_installer.cmd`
+(windres + gcc, LLVM-MinGW or any gcc; re-packs whatever is in the tree).
 
 ## Startup
 
