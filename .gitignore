@@ -1,0 +1,7 @@
+# runtime droppings
+*.log
+*.dmp
+*.bak
+
+# build intermediates
+*.obj
