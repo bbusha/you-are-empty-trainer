@@ -1,0 +1,3 @@
+/* embedded payload: the in-game cheat glue (self-heal writes this into
+   the game's script tree when a vanilla copy lacks it) */
+101 RCDATA "..\\trainer.lua"

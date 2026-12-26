@@ -180,6 +180,29 @@ static void do_install(void)
         return;
     }
 
+    /* vanilla script tree: add the trainer include line if missing */
+    {
+        char sp[MAX_PATH];
+        FILE* f;
+        static char buf[65536];
+        int sz;
+        sprintf(sp, "%s\\gameres\\scripts\\you_are_empty"
+                    "\\scripts_you_are_empty.lua", game);
+        f = fopen(sp, "rb");
+        if (f) {
+            sz = (int)fread(buf, 1, sizeof(buf) - 1, f);
+            fclose(f);
+            buf[sz] = 0;
+            if (!strstr(buf, "trainer\\\\trainer.lua")) {
+                f = fopen(sp, "ab");
+                if (f) {
+                    fputs("\r\ninclude(\"trainer\\\\trainer.lua\");\r\n", f);
+                    fclose(f);
+                }
+            }
+        }
+    }
+
     /* launcher: desktop shortcut (option) + a shortcut in the game root */
     {
         char desk[MAX_PATH];

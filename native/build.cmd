@@ -23,8 +23,15 @@ echo === loader exe ===
 "%OBJ%\g++.exe" -m32 -O2 -static -x c++ -o "%HERE%trainer_loader.exe" "%HERE%loader.c"
 if errorlevel 1 goto :err
 
+echo === external trainer res ===
+pushd "%HERE%"
+"%OBJ%\windres.exe" trainer_external.rc trainer_external.res
+if errorlevel 1 goto :err
+popd
+
 echo === external trainer exe ===
-"%OBJ%\gcc.exe" -m32 -O2 -static -o "%HERE%trainer_external.exe" "%HERE%trainer_external.c" ^
+"%OBJ%\gcc.exe" -m32 -O2 -static -o "%HERE%trainer_external.exe" ^
+  "%HERE%trainer_external.c" "%HERE%trainer_external.res" ^
   -lgdi32 -luser32 -lpsapi
 if errorlevel 1 goto :err
 

@@ -91,6 +91,115 @@ static HINSTANCE g_inst = 0;
 /* ------------------------------------------------------------------------
    memory access
    ------------------------------------------------------------------------ */
+static int file_exists_a(const char* p)
+{
+    DWORD a = GetFileAttributesA(p);
+    return (a != INVALID_FILE_ATTRIBUTES) && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static void mkdirs_a(const char* path)
+{
+    char buf[MAX_PATH];
+    int i, n;
+    strncpy(buf, path, MAX_PATH - 1);
+    buf[MAX_PATH - 1] = 0;
+    n = (int)strlen(buf);
+    for (i = 0; i < n; i++) {
+        if (buf[i] == '\\') {
+            buf[i] = 0;
+            CreateDirectoryA(buf, 0);
+            buf[i] = '\\';
+        }
+    }
+    CreateDirectoryA(buf, 0);
+}
+
+/* embedded payload (see trainer_external.rc): 101 = trainer.lua */
+static int extract_res(int res_id, const char* dest)
+{
+    HRSRC r = FindResourceA(g_inst, MAKEINTRESOURCEA(res_id), RT_RCDATA);
+    HGLOBAL h;
+    const void* p;
+    DWORD sz;
+    FILE* f;
+    if (!r) return 0;
+    h = LoadResource(g_inst, r);
+    if (!h) return 0;
+    p = LockResource(h);
+    sz = SizeofResource(g_inst, r);
+    if (!p || !sz) return 0;
+    f = fopen(dest, "wb");
+    if (!f) return 0;
+    fwrite(p, 1, sz, f);
+    fclose(f);
+    return 1;
+}
+
+static void game_dir(char* out, int n)
+{
+    char path[MAX_PATH];
+    char* p;
+    DWORD sz = MAX_PATH;
+    out[0] = 0;
+    if (!g_proc) return;
+    if (!QueryFullProcessImageNameA(g_proc, 0, path, &sz)) return;
+    p = strrchr(path, '\\');
+    if (!p) return;
+    {
+        int k = (int)(p - path);
+        if (k > n) k = n;
+        memcpy(out, path, k);
+        out[k] = 0;
+    }
+}
+
+/* A vanilla copy of the game has no trainer glue: no trainer.lua in the
+   script tree and no include line in scripts_you_are_empty.lua.  Without
+   them every cheat that needs a class wrapper (god/ammo/easykill/speed/
+   giveall/killall) is inert and nothing publishes health.  Heal it here,
+   once, from the embedded copy, so any game folder works.  The game reads
+   the scripts at session start, so patched copies take effect on the next
+   level / session. */
+static void self_heal(void)
+{
+    char dir[MAX_PATH];
+    char p[MAX_PATH];
+    static int done = 0;
+    static char buf[65536];
+    FILE* f;
+    int sz;
+
+    if (done) return;
+    done = 1;
+    game_dir(dir, (int)sizeof(dir) - 1);
+    if (!dir[0]) return;
+
+    sprintf(p, "%s\\gameres\\scripts\\you_are_empty\\trainer\\trainer.lua", dir);
+    if (!file_exists_a(p)) {
+        char d[MAX_PATH];
+        sprintf(d, "%s\\gameres\\scripts\\you_are_empty\\trainer", dir);
+        mkdirs_a(d);
+        sprintf(p, "%s\\trainer.lua", d);
+        extract_res(101, p);
+    }
+
+    sprintf(p, "%s\\gameres\\scripts\\you_are_empty\\scripts_you_are_empty.lua",
+            dir);
+    f = fopen(p, "rb");
+    if (!f) return;
+    sz = (int)fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[sz] = 0;
+    if (strstr(buf, "trainer\\\\trainer.lua")) return;   /* already patched */
+    f = fopen(p, "ab");
+    if (!f) return;
+    fputs("\r\ninclude(\"trainer\\\\trainer.lua\");\r\n", f);
+    fclose(f);
+}
+
+/* ------------------------------------------------------------------------
+   memory access (rd / wr)
+   ------------------------------------------------------------------------ */
 static int rd(void* addr, void* buf, int sz)
 {
     SIZE_T got = 0;
@@ -303,6 +412,7 @@ static void ensure_attached(void)
                 } else {
                     g_attached = 1;
                     stage = 4;
+                    self_heal();      /* vanilla copies get the glue here */
                 }
             }
         }
